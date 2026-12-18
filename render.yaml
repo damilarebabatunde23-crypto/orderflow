@@ -1,0 +1,45 @@
+databases:
+  - name: orderflow-db
+    plan: free
+    databaseName: orderflow
+    user: orderflow
+
+services:
+  - type: web
+    name: orderflow-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
+    startCommand: gunicorn orderflow.wsgi:application --bind 0.0.0.0:$PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: orderflow-db
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com,localhost,127.0.0.1"
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://orderflow-web.onrender.com"
+      - key: FRONTEND_BASE_URL
+        value: "https://orderflow-web.onrender.com"
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+
+  - type: web
+    name: orderflow-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: "https://orderflow-api.onrender.com/api"

@@ -1,9 +1,3 @@
-databases:
-  - name: orderflow-db
-    plan: free
-    databaseName: orderflow
-    user: orderflow
-
 services:
   - type: web
     name: orderflow-api
@@ -14,9 +8,7 @@ services:
     startCommand: gunicorn orderflow.wsgi:application --bind 0.0.0.0:$PORT
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: orderflow-db
-          property: connectionString
+        sync: false
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DJANGO_DEBUG
@@ -24,22 +16,8 @@ services:
       - key: DJANGO_ALLOWED_HOSTS
         value: ".onrender.com,localhost,127.0.0.1"
       - key: CORS_ALLOWED_ORIGINS
-        value: "https://orderflow-web.onrender.com"
+        sync: false
       - key: FRONTEND_BASE_URL
-        value: "https://orderflow-web.onrender.com"
+        sync: false
       - key: PAYSTACK_SECRET_KEY
         sync: false
-
-  - type: web
-    name: orderflow-web
-    runtime: static
-    rootDir: frontend
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_BASE_URL
-        value: "https://orderflow-api.onrender.com/api"

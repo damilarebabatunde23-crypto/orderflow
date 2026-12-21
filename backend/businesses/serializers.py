@@ -7,6 +7,7 @@ User = get_user_model()
 
 class BusinessSerializer(serializers.ModelSerializer):
     owner_email = serializers.EmailField(source="owner.email", read_only=True)
+    resolved_logo_url = serializers.SerializerMethodField()
     staff_count = serializers.SerializerMethodField()
     order_count = serializers.SerializerMethodField()
     product_count = serializers.SerializerMethodField()
@@ -24,6 +25,7 @@ class BusinessSerializer(serializers.ModelSerializer):
             "description",
             "logo",
             "logo_url",
+            "resolved_logo_url",
             "email",
             "phone",
             "whatsapp_number",
@@ -42,6 +44,12 @@ class BusinessSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["id", "owner", "created_at", "updated_at"]
+
+    def get_resolved_logo_url(self, obj):
+        if obj.logo:
+            request = self.context.get("request")
+            return request.build_absolute_uri(obj.logo.url) if request else obj.logo.url
+        return obj.logo_url
 
     def get_staff_count(self, obj):
         return obj.memberships.filter(is_active=True).count()

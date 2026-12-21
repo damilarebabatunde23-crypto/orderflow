@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   Copy,
   Edit3,
+  ImagePlus,
   MessageCircle,
   Package,
   Plus,
@@ -35,7 +36,8 @@ export function ProductsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
-  const [imageFile, setImageFile] = useState(null);
+  const [imageFiles, setImageFiles] = useState([]);
+  const [imagePreviews, setImagePreviews] = useState([]);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [copiedId, setCopiedId] = useState(null);
 
@@ -55,7 +57,8 @@ export function ProductsPage() {
   const openCreate = () => {
     setEditingId(null);
     setForm(EMPTY_FORM);
-    setImageFile(null);
+    setImageFiles([]);
+    setImagePreviews([]);
     setShowModal(true);
   };
 
@@ -76,14 +79,22 @@ export function ProductsPage() {
       is_featured: p.is_featured,
       variations: p.variations || [],
     });
-    setImageFile(null);
+    setImageFiles([]);
+    setImagePreviews(p.primary_image_url ? [p.primary_image_url] : []);
     setShowModal(true);
+  };
+
+  const handleSelectImages = (e) => {
+    const files = Array.from(e.target.files || []);
+    setImageFiles(files);
+    setImagePreviews(files.map((f) => URL.createObjectURL(f)));
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
+    const { primary_image_url, ...restForm } = form;
     const payload = {
-      ...form,
+      ...restForm,
       category: form.category || null,
       base_price: Number(form.base_price),
       discount_value: Number(form.discount_value || 0),
@@ -108,13 +119,15 @@ export function ProductsPage() {
       saved = data;
     }
 
-    if (imageFile && saved?.id) {
-      const fd = new FormData();
-      fd.append("image", imageFile);
-      fd.append("is_primary", "true");
-      await api.post(`/products/${saved.id}/upload-image/`, fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+    if (imageFiles.length > 0 && saved?.id) {
+      for (let i = 0; i < imageFiles.length; i++) {
+        const fd = new FormData();
+        fd.append("image", imageFiles[i]);
+        fd.append("is_primary", i === 0 ? "true" : "false");
+        await api.post(`/products/${saved.id}/upload-image/`, fd, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+      }
     }
 
     setShowModal(false);
@@ -377,26 +390,40 @@ export function ProductsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Image URL</label>
-                  <input
-                    type="url"
-                    placeholder="https://..."
-                    value={form.primary_image_url}
-                    onChange={(e) => setForm({ ...form, primary_image_url: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Or Upload Image</label>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                  Product Photos (Upload from Device)
+                </label>
+                <label className="flex flex-col items-center justify-center w-full border-2 border-dashed border-purple-200 hover:border-purple-400 rounded-2xl p-4 bg-purple-50/40 cursor-pointer transition">
+                  <ImagePlus className="h-6 w-6 text-purple-600 mb-1" />
+                  <span className="text-xs font-semibold text-purple-800">
+                    Click to upload product photos
+                  </span>
+                  <span className="text-[11px] text-slate-500 mt-0.5">
+                    PNG, JPG, WEBP — select one or multiple images
+                  </span>
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                    className="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-purple-50 file:text-purple-700 file:font-semibold"
+                    multiple
+                    onChange={handleSelectImages}
+                    className="hidden"
                   />
-                </div>
+                </label>
+                {imagePreviews.length > 0 && (
+                  <div className="flex gap-2.5 mt-3 overflow-x-auto pb-1">
+                    {imagePreviews.map((src, idx) => (
+                      <div key={idx} className="relative h-16 w-16 rounded-xl overflow-hidden border border-slate-200 shrink-0">
+                        <img src={src} alt="Preview" className="h-full w-full object-cover" />
+                        {idx === 0 && (
+                          <span className="absolute bottom-0 inset-x-0 bg-purple-700/90 text-white text-[9px] text-center py-0.5 font-semibold">
+                            Main
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div>

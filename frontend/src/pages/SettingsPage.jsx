@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Building2, Check, CreditCard, Trash2, UserPlus, Users } from "lucide-react";
+import { Building2, Check, CreditCard, ImagePlus, Trash2, UserPlus, Users } from "lucide-react";
 import { api, formatCurrency } from "../lib/api";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -11,6 +11,8 @@ export function SettingsPage() {
   const [plans, setPlans] = useState([]);
   const [subscription, setSubscription] = useState(null);
   const [notice, setNotice] = useState("");
+  const [logoFile, setLogoFile] = useState(null);
+  const [logoPreview, setLogoPreview] = useState("");
   const [inviteForm, setInviteForm] = useState({
     email: "",
     first_name: "",
@@ -42,20 +44,26 @@ export function SettingsPage() {
 
   const saveBusiness = async (e) => {
     e.preventDefault();
-    const { data } = await api.patch("/businesses/current/", {
-      name: business.name,
-      description: business.description,
-      logo_url: business.logo_url,
-      email: business.email,
-      phone: business.phone,
-      whatsapp_number: business.whatsapp_number,
-      instagram_handle: business.instagram_handle,
-      address: business.address,
-      currency: business.currency,
-      tax_rate: Number(business.tax_rate || 0),
+    const fd = new FormData();
+    fd.append("name", business.name || "");
+    fd.append("description", business.description || "");
+    fd.append("email", business.email || "");
+    fd.append("phone", business.phone || "");
+    fd.append("whatsapp_number", business.whatsapp_number || "");
+    fd.append("instagram_handle", business.instagram_handle || "");
+    fd.append("address", business.address || "");
+    fd.append("currency", business.currency || "USD");
+    fd.append("tax_rate", String(Number(business.tax_rate || 0)));
+    if (logoFile) {
+      fd.append("logo", logoFile);
+    }
+    const { data } = await api.patch("/businesses/current/", fd, {
+      headers: { "Content-Type": "multipart/form-data" },
     });
     setBusiness(data);
-    flash("Store profile, currency & tax settings updated.");
+    setLogoFile(null);
+    setLogoPreview("");
+    flash("Store profile, logo, currency & tax settings updated.");
   };
 
   const handleInviteStaff = async (e) => {
@@ -174,14 +182,32 @@ export function SettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Store Logo URL</label>
-            <input
-              type="url"
-              placeholder="https://..."
-              value={business.logo_url || ""}
-              onChange={(e) => setBusiness({ ...business, logo_url: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
-            />
+            <label className="block text-xs font-medium text-slate-700 mb-1">Store Logo</label>
+            <div className="flex items-center gap-3">
+              {(logoPreview || business.resolved_logo_url) && (
+                <img
+                  src={logoPreview || business.resolved_logo_url}
+                  alt="Store logo"
+                  className="h-10 w-10 rounded-xl object-cover border border-slate-200 shrink-0"
+                />
+              )}
+              <label className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-dashed border-purple-300 bg-purple-50/40 hover:bg-purple-50 text-xs font-semibold text-purple-800 cursor-pointer transition">
+                <ImagePlus className="h-4 w-4" />
+                <span className="truncate">{logoFile ? logoFile.name : "Upload Logo"}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setLogoFile(file);
+                      setLogoPreview(URL.createObjectURL(file));
+                    }
+                  }}
+                  className="hidden"
+                />
+              </label>
+            </div>
           </div>
         </div>
 

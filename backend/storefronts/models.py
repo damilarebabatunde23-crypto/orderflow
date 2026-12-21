@@ -14,6 +14,7 @@ class StorefrontConfig(models.Model):
         blank=True,
         default="Shop our curated collection directly online.",
     )
+    banner_image = models.ImageField(upload_to="storefront_banners/", blank=True, null=True)
     banner_image_url = models.URLField(blank=True)
     accent_color = models.CharField(max_length=16, default="#5B21B6")
     welcome_message = models.TextField(blank=True)

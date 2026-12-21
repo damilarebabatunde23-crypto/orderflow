@@ -1,7 +1,7 @@
 from decimal import Decimal
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from rest_framework import permissions, status
+from rest_framework import parsers, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from businesses.models import Business
@@ -22,23 +22,29 @@ from .serializers import StorefrontConfigSerializer
 
 class SellerStorefrontConfigView(APIView):
     permission_classes = [IsBusinessMember]
+    parser_classes = [parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser]
 
     def get(self, request):
         business = get_request_business(request)
         if not business:
             return Response({"detail": "No active business."}, status=status.HTTP_404_NOT_FOUND)
         config, _ = StorefrontConfig.objects.get_or_create(business=business)
-        return Response(StorefrontConfigSerializer(config).data)
+        return Response(StorefrontConfigSerializer(config, context={"request": request}).data)
 
     def patch(self, request):
         business = get_request_business(request)
         if not business:
             return Response({"detail": "No active business."}, status=status.HTTP_404_NOT_FOUND)
         config, _ = StorefrontConfig.objects.get_or_create(business=business)
-        serializer = StorefrontConfigSerializer(config, data=request.data, partial=True)
+        if "banner_image" in request.FILES:
+            config.banner_image = request.FILES["banner_image"]
+            config.save(update_fields=["banner_image", "updated_at"])
+        serializer = StorefrontConfigSerializer(
+            config, data=request.data, partial=True, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response(serializer.data)
+        return Response(StorefrontConfigSerializer(config, context={"request": request}).data)
 
 
 class PublicStorefrontView(APIView):
@@ -76,7 +82,7 @@ class PublicStorefrontView(APIView):
         categories = Category.objects.filter(business=business, is_active=True)
         return Response(
             {
-                "storefront": StorefrontConfigSerializer(config).data,
+                "storefront": StorefrontConfigSerializer(config, context={"request": request}).data,
                 "categories": CategorySerializer(categories, many=True).data,
                 "products": ProductSerializer(
                     products_qs, many=True, context={"request": request}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Check, Copy, ExternalLink, Info, MessageSquare, ShieldCheck, Store } from "lucide-react";
+import { Check, Copy, ExternalLink, ImagePlus, Info, MessageSquare, ShieldCheck, Store } from "lucide-react";
 import { api } from "../lib/api";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -16,6 +16,8 @@ export function SocialStorefrontPage() {
   });
   const [savedNotice, setSavedNotice] = useState("");
   const [copied, setCopied] = useState(false);
+  const [bannerFile, setBannerFile] = useState(null);
+  const [bannerPreview, setBannerPreview] = useState("");
 
   useEffect(() => {
     api.get("/storefront/config/").then((res) => setConfig(res.data));
@@ -39,18 +41,24 @@ export function SocialStorefrontPage() {
 
   const saveStorefront = async (e) => {
     e.preventDefault();
-    const { data } = await api.patch("/storefront/config/", {
-      tagline: config.tagline,
-      welcome_message: config.welcome_message,
-      accent_color: config.accent_color,
-      banner_image_url: config.banner_image_url,
-      delivery_fee_flat: config.delivery_fee_flat,
-      free_delivery_threshold: config.free_delivery_threshold,
-      is_published: config.is_published,
-      enable_whatsapp_checkout: config.enable_whatsapp_checkout,
-      enable_online_checkout: config.enable_online_checkout,
+    const fd = new FormData();
+    fd.append("tagline", config.tagline || "");
+    fd.append("welcome_message", config.welcome_message || "");
+    fd.append("accent_color", config.accent_color || "#5B21B6");
+    fd.append("delivery_fee_flat", String(config.delivery_fee_flat ?? "0"));
+    fd.append("free_delivery_threshold", String(config.free_delivery_threshold ?? "0"));
+    fd.append("is_published", String(Boolean(config.is_published)));
+    fd.append("enable_whatsapp_checkout", String(Boolean(config.enable_whatsapp_checkout)));
+    fd.append("enable_online_checkout", String(Boolean(config.enable_online_checkout)));
+    if (bannerFile) {
+      fd.append("banner_image", bannerFile);
+    }
+    const { data } = await api.patch("/storefront/config/", fd, {
+      headers: { "Content-Type": "multipart/form-data" },
     });
     setConfig(data);
+    setBannerFile(null);
+    setBannerPreview("");
     setSavedNotice("Storefront settings & branding saved.");
     setTimeout(() => setSavedNotice(""), 2500);
   };
@@ -163,16 +171,34 @@ export function SocialStorefrontPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Hero Banner Image URL (Optional)
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                  Hero Banner Photo (Optional)
                 </label>
-                <input
-                  type="url"
-                  placeholder="https://images.unsplash.com/..."
-                  value={config.banner_image_url || ""}
-                  onChange={(e) => setConfig({ ...config, banner_image_url: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
-                />
+                <div className="flex items-center gap-3">
+                  {(bannerPreview || config.banner_image_url) && (
+                    <img
+                      src={bannerPreview || config.banner_image_url}
+                      alt="Banner preview"
+                      className="h-12 w-20 rounded-xl object-cover border border-slate-200 shrink-0"
+                    />
+                  )}
+                  <label className="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-dashed border-purple-300 bg-purple-50/40 hover:bg-purple-50 text-xs font-semibold text-purple-800 cursor-pointer transition">
+                    <ImagePlus className="h-4 w-4" />
+                    <span>{bannerFile ? bannerFile.name : "Upload Banner Image"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          setBannerFile(file);
+                          setBannerPreview(URL.createObjectURL(file));
+                        }
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">

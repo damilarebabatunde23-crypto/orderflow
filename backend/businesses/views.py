@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from rest_framework import permissions, status, viewsets
+from rest_framework import parsers, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from orderflow.permissions import (
@@ -34,7 +34,12 @@ class BusinessViewSet(viewsets.ModelViewSet):
             memberships__user=user, memberships__is_active=True
         ).select_related("owner", "subscription__plan").distinct()
 
-    @action(detail=False, methods=["get", "patch"], url_path="current")
+    @action(
+        detail=False,
+        methods=["get", "patch"],
+        url_path="current",
+        parser_classes=[parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser],
+    )
     def current(self, request):
         business = get_request_business(request)
         if not business:
@@ -43,11 +48,16 @@ class BusinessViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_404_NOT_FOUND,
             )
         if request.method == "PATCH":
-            serializer = self.get_serializer(business, data=request.data, partial=True)
+            if "logo" in request.FILES:
+                business.logo = request.FILES["logo"]
+                business.save(update_fields=["logo", "updated_at"])
+            serializer = self.get_serializer(
+                business, data=request.data, partial=True, context={"request": request}
+            )
             serializer.is_valid(raise_exception=True)
             serializer.save()
-            return Response(serializer.data)
-        return Response(self.get_serializer(business).data)
+            return Response(self.get_serializer(business, context={"request": request}).data)
+        return Response(self.get_serializer(business, context={"request": request}).data)
 
     @action(detail=False, methods=["get"], url_path="staff")
     def staff(self, request):

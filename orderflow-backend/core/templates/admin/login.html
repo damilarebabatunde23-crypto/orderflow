@@ -1,0 +1,123 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block bodyclass %}login{% endblock %}
+{% block nav-global %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  body {
+    background: radial-gradient(circle at top right, rgba(108, 76, 241, 0.25), transparent 45%), #0e0e1a !important;
+    min-height: 100vh !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  #container {
+    width: 100% !important;
+    max-width: 420px !important;
+    min-width: 0 !important;
+    margin: 24px auto !important;
+    background: #16162a !important;
+    border: 1px solid #2a2a4d !important;
+    border-radius: 24px !important;
+    overflow: hidden !important;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55) !important;
+  }
+  #header {
+    display: flex !important;
+    justify-content: center !important;
+    text-align: center !important;
+    padding: 28px 24px 18px !important;
+    background: transparent !important;
+    border-bottom: 1px solid #24243e !important;
+    box-shadow: none !important;
+  }
+  #user-tools, .breadcrumbs, #nav-sidebar, #toggle-nav-sidebar {
+    display: none !important;
+  }
+  .main, #main {
+    display: block !important;
+  }
+  #content {
+    padding: 26px 28px 30px !important;
+    margin: 0 !important;
+  }
+  #content h1 {
+    display: none !important;
+  }
+  .form-row {
+    padding: 0 0 16px 0 !important;
+    border: none !important;
+  }
+  .form-row label {
+    display: block !important;
+    color: #cbd5e1 !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    margin-bottom: 6px !important;
+  }
+  .form-row input {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 11px 14px !important;
+    background: #0e0e1a !important;
+    color: #ffffff !important;
+    border: 1px solid #2e2e52 !important;
+    border-radius: 10px !important;
+  }
+  .submit-row {
+    padding: 8px 0 0 0 !important;
+    background: transparent !important;
+    border: none !important;
+    text-align: center !important;
+    margin: 0 !important;
+  }
+  .submit-row input {
+    width: 100% !important;
+    padding: 12px !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    border-radius: 12px !important;
+  }
+  .errornote {
+    background: rgba(225, 29, 72, 0.15) !important;
+    border: 1px solid rgba(225, 29, 72, 0.4) !important;
+    color: #fda4af !important;
+    border-radius: 10px !important;
+    padding: 10px 12px !important;
+    font-size: 12px !important;
+    margin-bottom: 16px !important;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+  {% if form.errors and not form.non_field_errors %}
+    <p class="errornote">Please enter a valid admin email and password.</p>
+  {% endif %}
+  {% if form.non_field_errors %}
+    {% for error in form.non_field_errors %}
+      <p class="errornote">{{ error }}</p>
+    {% endfor %}
+  {% endif %}
+
+  <form action="{{ app_path }}" method="post" id="login-form">
+    {% csrf_token %}
+    <div class="form-row">
+      <label for="id_username">Administrator Email</label>
+      {{ form.username }}
+    </div>
+    <div class="form-row">
+      <label for="id_password">Password</label>
+      {{ form.password }}
+      <input type="hidden" name="next" value="{{ next }}" />
+    </div>
+    <div class="submit-row">
+      <input type="submit" value="Sign In to Backend Control" />
+    </div>
+  </form>
+{% endblock %}

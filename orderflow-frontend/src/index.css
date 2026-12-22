@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* OrderFlow NG Official Brand Palette */
+  --background: #f7f7fa;
+  --surface: #ffffff;
+  --foreground: #17172f;
+  --muted: #f7f7fa;
+  --muted-foreground: #646480;
+  --border: #e6e4f2;
+  --navy: #17172f;
+  --purple: #6c4cf1;
+  --purple-light: #eee9ff;
+  --violet: #6c4cf1;
+}
+
+.dark {
+  /* Dark Mode Palette */
+  --background: #11111f;
+  --surface: #17172f;
+  --foreground: #f7f7fa;
+  --muted: #1e1e3a;
+  --muted-foreground: #a3a3c2;
+  --border: #2a2a4d;
+  --navy: #17172f;
+  --purple: #7e63f4;
+  --purple-light: #261f4d;
+  --violet: #7e63f4;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+}
+
+html {
+  scroll-behavior: smooth;
+}

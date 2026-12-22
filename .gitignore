@@ -4,17 +4,23 @@ __pycache__/
 *$py.class
 *.so
 backend/.venv/
+orderflow-backend/.venv/
 .venv/
 venv/
 backend/db.sqlite3
+orderflow-backend/db.sqlite3
 backend/staticfiles/
+orderflow-backend/staticfiles/
 backend/media/
+orderflow-backend/media/
 *.log
 
 # Node / React / Vite
 frontend/node_modules/
+orderflow-frontend/node_modules/
 node_modules/
 frontend/dist/
+orderflow-frontend/dist/
 dist/
 .vite/
 
@@ -23,7 +29,9 @@ dist/
 .env.local
 .env.*.local
 backend/.env
+orderflow-backend/.env
 frontend/.env
+orderflow-frontend/.env
 
 # OS & Editors
 .DS_Store

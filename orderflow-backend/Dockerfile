@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 COPY . .
 
-RUN python manage.py collectstatic --noinput || true
+RUN DJANGO_SETTINGS_MODULE=orderflow.settings.base python manage.py collectstatic --noinput
 
 EXPOSE 8000
 

@@ -13,7 +13,7 @@ application = ProtocolTypeRouter(
         "http": django_asgi_app,
         "websocket": URLRouter(
             [
-                path("ws/notifications/", NotificationConsumer.as_view()),
+                path("ws/notifications/", NotificationConsumer.as_asgi()),
             ]
         ),
     }

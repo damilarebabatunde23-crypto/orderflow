@@ -1,3 +1,4 @@
 -r base.txt
+daphne>=4.1
 gunicorn>=23.0
 uvicorn[standard]>=0.32

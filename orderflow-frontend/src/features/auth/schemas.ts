@@ -12,12 +12,9 @@ export const registerSchema = z.object({
   last_name: z.string().trim().min(2, "Last name is required."),
   business_name: z.string().trim().min(2, "Business / store name is required."),
   email: z.string().trim().email("Enter a valid email address."),
-  phone: z
-    .string()
-    .trim()
-    .min(8, "Enter a valid phone number (e.g. +2348012345678)."),
-  whatsapp_number: z.string().trim().optional(),
-  instagram_handle: z.string().trim().optional(),
+  phone: z.string().trim().optional().default(""),
+  whatsapp_number: z.string().trim().optional().default(""),
+  instagram_handle: z.string().trim().optional().default(""),
   currency: z.enum(["NGN", "USD", "GHS", "KES", "GBP", "EUR"]).default("NGN"),
   password: z
     .string()
